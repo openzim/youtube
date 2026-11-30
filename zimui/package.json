@@ -60,9 +60,14 @@
     "vitest": "^4",
     "vue-tsc": "^3"
   },
-  "packageManager": "yarn@1.22.22",
+  "packageManager": "yarn@4.19.0",
   "resolutions": {
     "glob": "^14.0.6",
     "minimatch": "^11.0.1"
+  },
+  "dependenciesMeta": {
+    "cypress": {
+      "built": true
+    }
   }
 }

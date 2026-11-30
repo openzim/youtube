@@ -83,6 +83,7 @@ Start ZIM UI locally.
 
 ```
 cd zimui
+corepack enable
 yarn dev
 ```
 
@@ -96,6 +97,7 @@ To run the tests, you need to start the ZIM UI locally and then run the tests.
 
 ```
 cd zimui
+corepack enable
 yarn dev
 yarn test:e2e
 ```

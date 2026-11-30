@@ -2,7 +2,8 @@ FROM node:24-alpine as zimui
 
 WORKDIR /src
 COPY . /src
-RUN cd zimui && yarn install --frozen-lockfile
+RUN corepack enable
+RUN cd zimui && yarn install --immutable
 RUN cd zimui && yarn build
 
 # PO token provider, bundled so the image works out of the box.
