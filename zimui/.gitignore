@@ -28,3 +28,7 @@ coverage
 *.sw?
 
 *.tsbuildinfo
+
+# Yarn Modern (nodeLinker: node-modules, nothing under .yarn/ is committed)
+.pnp.*
+.yarn/*

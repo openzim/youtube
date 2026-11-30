@@ -77,6 +77,9 @@ jobs:
         with:
           node-version-file: zimui/.node-version
 
+      - name: Enable Corepack for Yarn Modern
+        run: corepack enable
+
       - name: Install JS dependencies
         working-directory: zimui
         run: |
@@ -100,6 +103,9 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version-file: zimui/.node-version
+
+      - name: Enable Corepack for Yarn Modern
+        run: corepack enable
 
       - name: Install JS dependencies
         working-directory: zimui
