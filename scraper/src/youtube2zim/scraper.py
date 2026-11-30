@@ -37,6 +37,7 @@ from zimscraperlib.video.presets import (
     VideoMp4Low,
     VideoWebmHigh,
     VideoWebmLow,
+    VideoWebmMedium,
 )
 from zimscraperlib.zim import Creator, metadata
 from zimscraperlib.zim.filesystem import validate_file_creatable
@@ -97,6 +98,7 @@ class Youtube2Zim:
         api_key,
         video_format,
         low_quality,
+        medium_quality,
         nb_videos_per_page,
         all_subtitles,
         output_dir,
@@ -138,6 +140,18 @@ class Youtube2Zim:
         # video-encoding info
         self.video_format = video_format
         self.low_quality = low_quality
+        self.medium_quality = medium_quality
+        if self.medium_quality and self.video_format != "webm":
+            raise ValueError(
+                "Medium quality is only available for the webm video format, "
+                f"not {self.video_format}"
+            )
+        if self.low_quality:
+            self.video_quality = "low"
+        elif self.medium_quality:
+            self.video_quality = "medium"
+        else:
+            self.video_quality = "high"
         self.videos_zim_path = {}
 
         # options & zim params
@@ -232,7 +246,6 @@ class Youtube2Zim:
         # Optimization-cache
         self.s3_url_with_credentials = s3_url_with_credentials
         self.use_any_optimized_version = use_any_optimized_version
-        self.video_quality = "low" if self.low_quality else "high"
         self.s3_storage = None
 
         # scraper progess
@@ -786,19 +799,27 @@ class Youtube2Zim:
         logger.info(f"uploaded {dest_path} to cache at {key}")
         return True
 
-    def download_video(self, video_id, options):
-        """download the video from cache/youtube and return True if successful"""
+    def get_video_preset(self):
+        """the zimscraperlib preset to re-encode videos with"""
 
         preset = {
-            "mp4": VideoMp4Low if self.low_quality else VideoMp4High,
-            "webm": VideoWebmLow if self.low_quality else VideoWebmHigh,
-        }.get(self.video_format)
+            ("mp4", "low"): VideoMp4Low,
+            ("mp4", "high"): VideoMp4High,
+            ("webm", "low"): VideoWebmLow,
+            ("webm", "medium"): VideoWebmMedium,
+            ("webm", "high"): VideoWebmHigh,
+        }.get((self.video_format, self.video_quality))
         if not preset:
             raise Exception(
                 f"Impossible to find preset for {self.video_format} video format "
-                f"(low quality: {self.low_quality})"
+                f"({self.video_quality} quality)"
             )
-        preset = preset()
+        return preset()
+
+    def download_video(self, video_id, options):
+        """download the video from cache/youtube and return True if successful"""
+
+        preset = self.get_video_preset()
         options_copy = options.copy()
         video_location = options_copy["y2z_videos_dir"].joinpath(video_id)
         video_path = video_location.joinpath(f"video.{self.video_format}")

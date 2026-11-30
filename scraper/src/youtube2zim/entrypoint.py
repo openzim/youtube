@@ -41,9 +41,17 @@ def main():
         default="webm",
         dest="video_format",
     )
-    parser.add_argument(
+    quality_group = parser.add_mutually_exclusive_group()
+    quality_group.add_argument(
         "--low-quality",
         help="Re-encode video using stronger compression",
+        action="store_true",
+        default=False,
+    )
+    quality_group.add_argument(
+        "--medium-quality",
+        help="Re-encode video using medium compression, with resolution capped "
+        "at 720p (webm format only)",
         action="store_true",
         default=False,
     )

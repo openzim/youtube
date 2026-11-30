@@ -16,6 +16,7 @@ def build_scraper(tmp_path, **kwargs):
         "api_key": "dummy",
         "video_format": "webm",
         "low_quality": False,
+        "medium_quality": False,
         "nb_videos_per_page": 40,
         "all_subtitles": False,
         "output_dir": str(tmp_path / "output"),

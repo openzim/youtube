@@ -117,6 +117,12 @@
       "title": "Low Quality",
       "description": "Re-encode video using stronger compression"
     },
+    "medium_quality": {
+      "type": "boolean",
+      "required": false,
+      "title": "Medium Quality",
+      "description": "Re-encode video using medium compression, with resolution capped at 720p (WEBM format only). Mutually exclusive with Low Quality."
+    },
     "use_any_optimized_version": {
       "type": "boolean",
       "required": false,
