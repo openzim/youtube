@@ -25,7 +25,10 @@ def test_zim_metadata():
     zim_fh = Archive(ZIM_FILE_PATH)
 
     assert "youtube2zim " in zim_fh.get_text_metadata("Scraper")
-    assert zim_fh.get_text_metadata("Tags") == "tEsTing;x-mark:yes;_videos:yes"
+    assert (
+        zim_fh.get_text_metadata("Tags")
+        == "tEsTing;x-mark:yes;_videos:yes;_ftindex:yes"
+    )
     assert zim_fh.get_text_metadata("Title") == "openZIM_testing"
     assert zim_fh.get_text_metadata("Description") == "-"
     assert zim_fh.get_text_metadata("Language") == "eng"
