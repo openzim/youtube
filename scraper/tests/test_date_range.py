@@ -13,6 +13,7 @@ def make_scraper(tmp_path, *, dateafter=None, datebefore=None):
         api_key="test-api-key",
         video_format="mp4",
         low_quality=False,
+        medium_quality=False,
         nb_videos_per_page=50,
         all_subtitles=False,
         output_dir=tmp_path / "output",
