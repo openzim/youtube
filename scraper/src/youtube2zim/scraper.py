@@ -97,8 +97,6 @@ class Youtube2Zim:
         youtube_id,
         api_key,
         video_format,
-        low_quality,
-        medium_quality,
         nb_videos_per_page,
         all_subtitles,
         output_dir,
@@ -129,6 +127,10 @@ class Youtube2Zim:
         main_color=None,
         secondary_color=None,
         datebefore=None,
+        *,
+        quality="high",
+        low_quality=False,
+        medium_quality=False,
     ):
         # data-retrieval info
         self.youtube_id = youtube_id
@@ -139,19 +141,24 @@ class Youtube2Zim:
 
         # video-encoding info
         self.video_format = video_format
-        self.low_quality = low_quality
-        self.medium_quality = medium_quality
-        if self.medium_quality and self.video_format != "webm":
+        self.video_quality = quality
+        # low_quality and medium_quality are kept for backward compatibility, they
+        # will be removed in the next major release in favor of quality
+        if low_quality:
+            logger.warning("--low-quality is deprecated, use --quality low instead")
+            self.video_quality = "low"
+        elif medium_quality:
+            logger.warning(
+                "--medium-quality is deprecated, use --quality medium instead"
+            )
+            self.video_quality = "medium"
+        if self.video_quality not in ("low", "medium", "high"):
+            raise ValueError(f"Invalid quality: {self.video_quality}")
+        if self.video_quality == "medium" and self.video_format != "webm":
             raise ValueError(
                 "Medium quality is only available for the webm video format, "
                 f"not {self.video_format}"
             )
-        if self.low_quality:
-            self.video_quality = "low"
-        elif self.medium_quality:
-            self.video_quality = "medium"
-        else:
-            self.video_quality = "high"
         self.videos_zim_path = {}
 
         # options & zim params

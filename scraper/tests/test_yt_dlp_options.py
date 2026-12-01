@@ -15,7 +15,7 @@ def build_scraper(tmp_path, **kwargs):
         "youtube_id": "UC8elThf5TGMpQfQc_VE917Q",
         "api_key": "dummy",
         "video_format": "webm",
-        "low_quality": False,
+        "quality": "high",
         "medium_quality": False,
         "nb_videos_per_page": 40,
         "all_subtitles": False,
