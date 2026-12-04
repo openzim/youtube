@@ -349,8 +349,15 @@ def skip_non_public_videos(item):
 
 
 def skip_outofrange_videos(date_range, item):
-    """filter func to filter-out videos that are not within specified date range"""
-    return dt_parser.parse(item["snippet"]["publishedAt"]).date() in date_range
+    """filter func to filter-out videos that are not within specified date range
+
+    PlaylistItem's snippet.publishedAt is when the video was added to the playlist;
+    the video's own publication date is contentDetails.videoPublishedAt (missing
+    for deleted/private videos)"""
+    published_at = item["contentDetails"].get(
+        "videoPublishedAt", item["snippet"]["publishedAt"]
+    )
+    return dt_parser.parse(published_at).date() in date_range
 
 
 def extract_playlists_details_from(youtube_id: str):

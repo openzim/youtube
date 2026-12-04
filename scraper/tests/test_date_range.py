@@ -132,3 +132,35 @@ def test_extract_videos_list_uses_combined_date_range(tmp_path, monkeypatch):
     scraper.extract_videos_list()
 
     assert scraper.videos_ids == ["first-day", "middle", "last-day"]
+
+
+def test_extract_videos_list_filters_on_video_publication_date(tmp_path, monkeypatch):
+    """date range applies to when the video was published, not when it was
+    added to the playlist (snippet.publishedAt of a PlaylistItem)"""
+    scraper = make_scraper(tmp_path, dateafter="20200101", datebefore="20201231")
+    scraper.validate_date_range_input()
+    scraper.playlists = [
+        Playlist(
+            playlist_id="PLtest",
+            title="Test playlist",
+            description="Test description",
+            creator_id="UCtest",
+            creator_name="Test creator",
+        )
+    ]
+    old_video_added_in_range = make_video("old-video", "2020-06-15T12:00:00Z")
+    old_video_added_in_range["contentDetails"]["videoPublishedAt"] = (
+        "2015-03-01T10:00:00Z"
+    )
+    new_video_added_late = make_video("in-range-video", "2023-01-01T00:00:00Z")
+    new_video_added_late["contentDetails"]["videoPublishedAt"] = "2020-06-15T12:00:00Z"
+    # deleted/private items have no videoPublishedAt, keep using snippet date
+    no_video_date = make_video("no-video-date", "2020-06-15T12:00:00Z")
+    videos = [old_video_added_in_range, new_video_added_late, no_video_date]
+    monkeypatch.setattr(scraper_module, "load_json", lambda _dir, _key: None)
+    monkeypatch.setattr(scraper_module, "get_videos_json", lambda _playlist_id: videos)
+    monkeypatch.setattr(scraper_module, "save_json", lambda _dir, _key, _data: None)
+
+    scraper.extract_videos_list()
+
+    assert scraper.videos_ids == ["in-range-video", "no-video-date"]
