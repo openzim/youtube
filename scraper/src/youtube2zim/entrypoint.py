@@ -43,15 +43,25 @@ def main():
     )
     quality_group = parser.add_mutually_exclusive_group()
     quality_group.add_argument(
+        "--quality",
+        help="Quality to re-encode videos with. medium uses the medium webm "
+        "preset, with resolution capped at 720p (webm format only)",
+        choices=["low", "medium", "high"],
+        default="high",
+    )
+    # Deprecated in favor of --quality, kept for backward compatibility till next
+    # major release
+    quality_group.add_argument(
         "--low-quality",
-        help="Re-encode video using stronger compression",
+        help="Re-encode video using stronger compression (deprecated, use "
+        "--quality low instead)",
         action="store_true",
         default=False,
     )
     quality_group.add_argument(
         "--medium-quality",
         help="Re-encode video using medium compression, with resolution capped "
-        "at 720p (webm format only)",
+        "at 720p (deprecated, use --quality medium instead)",
         action="store_true",
         default=False,
     )

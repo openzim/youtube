@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added `linux/arm64` support to Docker image and CI (#458)
 - Support for a yt-dlp PO token provider via `--yt-dlp-extractor-arg`, plus `--player-client` to pick a YouTube player client. The Docker image now starts a bundled provider whose yt-dlp plugin is auto-discovered (#429)
 - Daily `DailyTests` workflow running the integration test suite, and a `zimcheck` run of the test ZIM in both that workflow and `Tests` (#469)
+- Add `--quality {low,medium,high}` to select the video re-encoding preset, replacing the `--low-quality` and `--medium-quality` boolean flags (#488)
 - New `--medium-quality` CLI argument (mutually exclusive with `--low-quality`) to re-encode videos with the `VideoWebmMedium` preset, capped at 720p. Only available for the `webm` format (#433)
 
 ### Changed
@@ -40,6 +41,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Move the real-YouTube-hitting `run-integration-tests` job in `Tests`/`DailyTests` to the self-hosted runner, since the shared GitHub-hosted runner pool's IP reputation with YouTube's bot detection causing spurious failures unrelated to the code under test (#486)
 - Migrate scraper to openZIM's Python bootstrap, conventions and policies v2.0.0 (drop `black` in favor of `ruff format`, merge the `lint`/`check` hatch environments into a single `qa` one)
 - Upgrade Video.js from 8.x to 10.x using the packaged custom-element player, with an ogv.js media component for WebM fallback (#480)
+
+### Deprecated
+
+- Deprecate `--low-quality` and `--medium-quality` in favor of `--quality`, they will be removed in the next major release (#488)
 
 ## [3.5.0] - 2025-11-17
 
