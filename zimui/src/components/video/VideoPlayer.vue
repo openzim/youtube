@@ -68,6 +68,13 @@ const useNativeVideo = computed(() => canPlayNatively(sourceType.value))
 
 const media = () => mediaEl.value as unknown as SeekableMedia | undefined
 
+const seekTo = (seconds: number) => {
+  const current = media()
+  if (current) current.currentTime = seconds
+}
+
+defineExpose({ seekTo })
+
 let indicatorTimer: ReturnType<typeof setTimeout> | null = null
 const showChapter = (title: string) => {
   chapterIndicator.value = title

@@ -21,6 +21,7 @@ const video_slug = ref(route.params.slug as string)
 const playlist_slug = ref(route.query.list as string)
 
 const video: Ref<Video> = ref<Video>() as Ref<Video>
+const videoPlayer = ref<{ seekTo: (seconds: number) => void }>()
 const playlist: Ref<Playlist> = ref<Playlist>() as Ref<Playlist>
 const showPlaylistPanel = ref<boolean>(false)
 
@@ -84,6 +85,10 @@ const videoFormat = computed<string>(() => {
 const videoPoster = computed<string>(() => {
   return video.value?.thumbnailPath || ''
 })
+
+const seekToTimestamp = (seconds: number) => {
+  videoPlayer.value?.seekTo(seconds)
+}
 
 const chapterList = computed(() => {
   return video.value?.chapterList ?? []
@@ -232,6 +237,7 @@ watch(
     <!-- Video Player -->
     <div class="video-player">
       <VideoPlayer
+        ref="videoPlayer"
         :options="videoOptions"
         :loop="main.loop === LoopOptions.loopVideo"
         :chapters-list="chapterList"
@@ -274,7 +280,7 @@ watch(
           :channel-description="video.author.channelDescription || ''"
           :joined-date="video.author.channelJoinedDate || ''"
         />
-        <video-description :description="video.description" />
+        <video-description :description="video.description" @seek="seekToTimestamp" />
       </div>
     </div>
 

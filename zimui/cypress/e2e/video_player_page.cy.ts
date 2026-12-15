@@ -32,6 +32,10 @@ describe('video player page', () => {
     cy.contains('.video-description', 'This is a short video of a timelapse.')
 
     cy.get('video').should('have.prop', 'paused', false)
+    cy.contains('.video-description-timestamp', '00:02').click()
+    cy.get('video').should(($video) => {
+      expect($video[0].currentTime).to.be.greaterThan(1.5)
+    })
   })
 
   it('loads the playlist panel', () => {
