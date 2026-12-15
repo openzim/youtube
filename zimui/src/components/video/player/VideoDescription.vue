@@ -9,6 +9,10 @@ const props = defineProps({
   }
 })
 
+const emit = defineEmits<{
+  seek: [seconds: number]
+}>()
+
 const description = computed(() => formatVideoDescription(props.description))
 </script>
 
@@ -19,7 +23,16 @@ const description = computed(() => formatVideoDescription(props.description))
         <v-card-title class="text-body-large font-weight-medium">Description</v-card-title>
         <v-card-text class="video-description text-pre-wrap" v-if="description.length">
           <template v-for="(item, index) in description" :key="index">
+            <button
+              v-if="item[1] === 'timestamp'"
+              type="button"
+              class="video-description-timestamp"
+              @click="emit('seek', item[2] ?? 0)"
+            >
+              {{ item[0] }}
+            </button>
             <component
+              v-else
               :is="item[1] === 'a' ? 'a' : item[1] === 'br' ? 'br' : 'span'"
               v-bind="
                 item[1] === 'a'
@@ -35,3 +48,20 @@ const description = computed(() => formatVideoDescription(props.description))
     </v-col>
   </v-row>
 </template>
+
+<style scoped>
+.video-description-timestamp {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgb(var(--v-theme-primary));
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.video-description-timestamp:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+</style>
