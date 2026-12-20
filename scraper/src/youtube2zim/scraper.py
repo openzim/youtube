@@ -10,6 +10,7 @@ Create credentials (Other non-UI, Public Data)
 import concurrent.futures
 import datetime as dt
 import functools
+import html
 import json
 import re
 import shutil
@@ -482,9 +483,10 @@ class Youtube2Zim:
             if path == "index.html":  # Change index.html title and add to ZIM
                 index_html_path = self.zimui_dist / path
                 html_content = index_html_path.read_text(encoding="utf-8")
+                escaped_title = html.escape(self.title or "", quote=False)
                 new_html_content = re.sub(
                     r"<title>.*?</title>",
-                    f"<title>{self.title}</title>",
+                    lambda _, t=escaped_title: f"<title>{t}</title>",
                     html_content,
                     flags=re.IGNORECASE,
                 )
@@ -1575,8 +1577,9 @@ class Youtube2Zim:
         """add a custom item to the ZIM index"""
 
         redirect_url = f"../index.html#/{zimui_redirect}"
+        escaped_title = html.escape(title, quote=False)
         html_content = (
-            f"<html><head><title>{title}</title>"
+            f"<html><head><title>{escaped_title}</title>"
             f'<meta http-equiv="refresh" content="0;URL=\'{redirect_url}\'" />'
             f"</head><body></body></html>"
         )

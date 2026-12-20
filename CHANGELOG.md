@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Retrieve the channel banner again, from `brandingSettings.image.bannerExternalUrl` (#342)
 - Fix `inv check-all`/`fix-all` passing an explicit `.` path to `pyright`, which bypassed its `[tool.pyright] include` scoping and reported spurious errors on `contrib/` and `tests-integration/`
 - Filter `--dateafter`/`--datebefore` on the video publication date instead of the date the video was added to the playlist
+- Escape HTML and avoid regex backreference parsing when writing `<title>` in `index.html` and redirect index pages
 
 ### Added
 
