@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue'
+import { computed, ref, onMounted, watch } from 'vue'
 
 import { useMainStore } from '@/stores/main'
 import type { PlaylistPreview } from '@/types/Playlists'
+import { filterPlaylistPreviews } from '@/utils/language-filter'
 
 import PlaylistGrid from '@/components/playlist/PlaylistGrid.vue'
 import TabInfo from '@/components/common/ViewInfo.vue'
@@ -38,6 +39,10 @@ const fetchData = async function () {
 onMounted(() => {
   fetchData()
 })
+
+const visiblePlaylists = computed(() =>
+  filterPlaylistPreviews(playlists.value, main.languageSettings)
+)
 </script>
 
 <template>
@@ -47,10 +52,15 @@ onMounted(() => {
   <div v-else>
     <tab-info
       :title="'Playlists from ' + main.channel?.title || ''"
-      :count="playlists?.length || 0"
-      :count-text="playlists?.length === 1 ? 'playlist' : 'playlists'"
+      :count="visiblePlaylists.length"
+      :count-text="visiblePlaylists.length === 1 ? 'playlist' : 'playlists'"
       icon="mdi-playlist-play"
     />
-    <playlist-grid v-if="playlists" :playlists="playlists" />
+    <playlist-grid v-if="visiblePlaylists.length" :playlists="visiblePlaylists" />
+    <v-container v-else>
+      <v-alert type="info" variant="tonal">
+        No playlists match your language selection. Use the Languages button to change it.
+      </v-alert>
+    </v-container>
   </div>
 </template>

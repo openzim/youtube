@@ -2,7 +2,14 @@ import { defineStore } from 'pinia'
 import axios, { AxiosError } from 'axios'
 import type { Channel } from '@/types/Channel'
 import type { HomePlaylists, LoopOptions, Playlist, Playlists } from '@/types/Playlists'
-import type { Video } from '@/types/Videos'
+import type { Video, VideoPreview } from '@/types/Videos'
+import {
+  NO_SUBTITLES,
+  defaultLanguageSelection,
+  filterVideos as filterVideosByLanguage,
+  normalizeLanguageSelection,
+  type LanguageSelection
+} from '@/utils/language-filter'
 
 export type RootState = {
   channel: Channel | null
@@ -12,6 +19,8 @@ export type RootState = {
   loop: LoopOptions
   shuffle: boolean
   theaterMode: boolean
+  languageSettings: LanguageSelection | null
+  isLanguageSettingsOpen: boolean
 }
 
 export const useMainStore = defineStore('main', {
@@ -23,9 +32,24 @@ export const useMainStore = defineStore('main', {
       errorDetails: '',
       loop: 'off',
       shuffle: false,
-      theaterMode: false
+      theaterMode: false,
+      languageSettings: null,
+      isLanguageSettingsOpen: false
     }) as RootState,
-  getters: {},
+  getters: {
+    audioLanguageCatalog: (state) => state.channel?.audioLanguages ?? [],
+    subtitleLanguageCatalog: (state) => state.channel?.subtitleLanguages ?? [],
+    showAudioLanguageSelection: (state) => (state.channel?.audioLanguages?.length ?? 0) > 1,
+    showSubtitleLanguageSelection: (state) => (state.channel?.subtitleLanguages?.length ?? 0) > 0,
+    hasLanguageSettings: (state) =>
+      (state.channel?.audioLanguages?.length ?? 0) > 1 ||
+      (state.channel?.subtitleLanguages?.length ?? 0) > 0,
+    /** Subtitle codes to give to the video player, null while settings are not loaded */
+    selectedSubtitleCodes: (state): string[] | null => {
+      if (!state.languageSettings) return null
+      return state.languageSettings.subtitles.filter((code) => code !== NO_SUBTITLES)
+    }
+  },
   actions: {
     async fetchChannel() {
       this.isLoading = true
@@ -36,6 +60,7 @@ export const useMainStore = defineStore('main', {
         (response) => {
           this.isLoading = false
           this.channel = response.data as Channel
+          this.initializeLanguageSettings()
         },
         (error) => {
           this.isLoading = false
@@ -161,6 +186,40 @@ export const useMainStore = defineStore('main', {
     },
     setShuffle(value: boolean) {
       this.shuffle = value
+    },
+    languageSettingsStorageKey(): string {
+      // Settings follow the channel across ZIM updates, but are not shared
+      // between ZIM files made from different channels.
+      return `youtube2zim-ui-language-settings:${this.channel?.id ?? 'default'}`
+    },
+    initializeLanguageSettings() {
+      let stored: unknown = null
+      try {
+        stored = JSON.parse(
+          window.localStorage.getItem(this.languageSettingsStorageKey()) ?? 'null'
+        )
+      } catch {
+        stored = null
+      }
+      this.languageSettings =
+        normalizeLanguageSelection(stored, this.channel) ?? defaultLanguageSelection(this.channel)
+    },
+    saveLanguageSettings(selection: LanguageSelection) {
+      this.languageSettings = {
+        audio: [...selection.audio],
+        subtitles: [...selection.subtitles]
+      }
+      try {
+        window.localStorage.setItem(
+          this.languageSettingsStorageKey(),
+          JSON.stringify(this.languageSettings)
+        )
+      } catch {
+        console.warn('Could not save language settings to localStorage.')
+      }
+    },
+    filterVideos(videos: VideoPreview[]): VideoPreview[] {
+      return filterVideosByLanguage(videos, this.languageSettings)
     }
   }
 })

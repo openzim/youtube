@@ -2,6 +2,7 @@
 import { useDisplay } from 'vuetify'
 import profilePlaceholder from '@/assets/images/profile-placeholder.jpg'
 import AboutDialogButton from '@/components/channel/AboutDialogButton.vue'
+import LanguageSettingsButton from '@/components/language/LanguageSettingsButton.vue'
 
 const { smAndDown } = useDisplay()
 
@@ -37,7 +38,8 @@ const props = defineProps({
         }}</span>
       </router-link>
     </v-col>
-    <v-col cols="6" class="d-flex justify-end align-center">
+    <v-col cols="6" class="d-flex justify-end align-center ga-2">
+      <language-settings-button :small="smAndDown" />
       <about-dialog-button
         :title="props.channelTitle"
         :description="props.channelDescription"

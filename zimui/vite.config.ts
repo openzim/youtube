@@ -44,6 +44,7 @@ export default defineConfig({
       'vuetify/components/VDialog',
       'vuetify/components/VMenu',
       'vuetify/components/VSelect',
+      'vuetify/components/VAutocomplete',
       'vuetify/components/VTooltip'
     ]
   },

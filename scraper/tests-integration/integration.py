@@ -51,6 +51,12 @@ def test_zim_channel_json():
     assert channel_json["id"] == "UC8elThf5TGMpQfQc_VE917Q"
     assert channel_json["channelName"] == "openZIM_testing"
     assert channel_json["firstPlaylist"] == "videos-917Q"
+    assert isinstance(channel_json["audioLanguages"], list)
+    assert isinstance(channel_json["subtitleLanguages"], list)
+    for language in channel_json["audioLanguages"]:
+        assert set(language.keys()) == {"code", "name"}
+    for subtitle in channel_json["subtitleLanguages"]:
+        assert set(subtitle.keys()) == {"code", "name"}
 
 
 def test_zim_videos():
@@ -106,6 +112,7 @@ def test_zim_playlists_file():
         "videosCount",
         "mainVideoSlug",
         "duration",
+        "videoLanguages",
     }
 
 
@@ -144,6 +151,8 @@ def test_zim_home_playlists_file():
         "title",
         "thumbnailPath",
         "duration",
+        "audioLanguage",
+        "subtitleList",
     }
 
 
@@ -183,4 +192,6 @@ def test_zim_individual_playlists_files():
             "title",
             "thumbnailPath",
             "duration",
+            "audioLanguage",
+            "subtitleList",
         }

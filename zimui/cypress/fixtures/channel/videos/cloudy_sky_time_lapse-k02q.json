@@ -15,5 +15,9 @@
   "thumbnailPath": "videos/sample/video.webp",
   "subtitlePath": null,
   "subtitleList": [],
+  "audioLanguage": {
+    "code": "en",
+    "name": "English - English"
+  },
   "duration": "PT36S"
 }

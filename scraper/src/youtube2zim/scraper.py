@@ -56,6 +56,7 @@ from youtube2zim.processing import (
     process_thumbnail,
 )
 from youtube2zim.schemas import (
+    AudioLanguage,
     Author,
     Channel,
     Chapter,
@@ -67,6 +68,7 @@ from youtube2zim.schemas import (
     Subtitle,
     Subtitles,
     Video,
+    VideoLanguage,
     VideoPreview,
 )
 from youtube2zim.utils import (
@@ -89,6 +91,25 @@ from youtube2zim.youtube import (
     skip_non_public_videos,
     skip_outofrange_videos,
 )
+
+
+def language_name(code: str) -> str:
+    """Display name of a language code, falling back to the code itself."""
+    try:
+        try:
+            language = get_language(YOUTUBE_LANG_MAP.get(code, code))
+        except NotFoundError:
+            code_simplified = re.sub(r"^([a-z]{2})-.+$", r"\1", code)
+            language = get_language(
+                YOUTUBE_LANG_MAP.get(code_simplified, code_simplified)
+            )
+    except Exception:
+        logger.warning(f"Failed to get language details for {code}")
+        return code
+    if not language:
+        logger.warning(f"Empty language details retrieved for {code}")
+        return code
+    return f"{language.english} - {language.query}"
 
 
 class Youtube2Zim:
@@ -1286,11 +1307,32 @@ class Youtube2Zim:
         def get_thumbnail_path(video_id):
             return f"videos/{video_id}/video.webp"
 
+        subtitles_by_video: dict[str, list[Subtitle]] = {}
+
         def get_subtitles(video_id) -> list[Subtitle]:
-            subtitles_list = load_json(self.subtitles_cache_dir, video_id)
-            if subtitles_list is None:
-                return []
-            return subtitles_list["subtitles"]
+            if video_id not in subtitles_by_video:
+                subtitles_list = load_json(self.subtitles_cache_dir, video_id)
+                subtitles_by_video[video_id] = [
+                    Subtitle(**subtitle)
+                    for subtitle in (
+                        [] if subtitles_list is None else subtitles_list["subtitles"]
+                    )
+                ]
+            return subtitles_by_video[video_id]
+
+        audio_languages_by_video: dict[str, AudioLanguage | None] = {}
+
+        def get_audio_language(video_id) -> AudioLanguage | None:
+            if video_id not in audio_languages_by_video:
+                code = videos_channels.get(video_id, {}).get("defaultAudioLanguage")
+                audio_languages_by_video[video_id] = (
+                    AudioLanguage(code=code, name=language_name(code)) if code else None
+                )
+            return audio_languages_by_video[video_id]
+
+        def get_audio_language_code(video_id) -> str | None:
+            audio_language = get_audio_language(video_id)
+            return audio_language.code if audio_language else None
 
         def get_chapters(video_id) -> list[Chapter]:
             chapters_list = load_json(self.chapters_cache_dir, video_id)
@@ -1332,6 +1374,7 @@ class Youtube2Zim:
                 thumbnail_path=get_thumbnail_path(video_id),
                 subtitle_path=f"videos/{video_id}" if len(subtitles_list) > 0 else None,
                 subtitle_list=subtitles_list,
+                audio_language=get_audio_language(video_id),
                 chapters_path=(
                     f"videos/{video_id}" if len(chapters_list) > 0 else None
                 ),
@@ -1347,6 +1390,8 @@ class Youtube2Zim:
                 title=video["snippet"]["title"],
                 thumbnail_path=get_thumbnail_path(video_id),
                 duration=videos_channels[video_id]["duration"],
+                audio_language=get_audio_language(video_id),
+                subtitle_list=get_subtitles(video_id),
             )
 
         def get_video_slug(video) -> str:
@@ -1413,6 +1458,24 @@ class Youtube2Zim:
                 duration=isodate.duration_isoformat(
                     dt.timedelta(seconds=playlist_duration)
                 ),
+                video_languages=[
+                    VideoLanguage(
+                        slug=get_video_slug(video),
+                        duration=videos_channels[video["contentDetails"]["videoId"]][
+                            "duration"
+                        ],
+                        audio_language=get_audio_language_code(
+                            video["contentDetails"]["videoId"]
+                        ),
+                        subtitle_languages=[
+                            subtitle.code
+                            for subtitle in get_subtitles(
+                                video["contentDetails"]["videoId"]
+                            )
+                        ],
+                    )
+                    for video in videos
+                ],
             )
 
         def get_playlist_slug(playlist) -> str:
@@ -1425,14 +1488,21 @@ class Youtube2Zim:
         has_channel = functools.partial(video_has_channel, videos_channels)
         # filter videos to exclude those for which we have no channel (#76)
         videos = list(filter(has_channel, videos))
+        audio_languages_catalog: dict[str, AudioLanguage] = {}
+        subtitle_languages_catalog: dict[str, Subtitle] = {}
         for video in videos:
             slug = get_video_slug(video)
+            video_obj = generate_video_object(video)
+            if video_obj.audio_language:
+                audio_languages_catalog.setdefault(
+                    video_obj.audio_language.code, video_obj.audio_language
+                )
+            for subtitle in video_obj.subtitle_list:
+                subtitle_languages_catalog.setdefault(subtitle.code, subtitle)
             self.zim_file.add_item_for(
                 path=f"videos/{slug}.json",
                 title=slug,
-                content=generate_video_object(video).model_dump_json(
-                    by_alias=True, indent=2
-                ),
+                content=video_obj.model_dump_json(by_alias=True, indent=2),
                 mimetype="application/json",
                 is_front=False,
             )
@@ -1532,6 +1602,12 @@ class Youtube2Zim:
                 user_lives_playlist=user_lives_playlist_slug,
                 playlist_count=len(self.playlists),
                 joined_date=channel_data["snippet"]["publishedAt"],
+                audio_languages=sorted(
+                    audio_languages_catalog.values(), key=lambda item: item.name
+                ),
+                subtitle_languages=sorted(
+                    subtitle_languages_catalog.values(), key=lambda item: item.name
+                ),
             ).model_dump_json(by_alias=True, indent=2),
             mimetype="application/json",
             is_front=False,

@@ -1,23 +1,16 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed } from 'vue'
 import { useDisplay } from 'vuetify'
 
 import AboutDialogButton from '@/components/channel/AboutDialogButton.vue'
+import LanguageSettingsButton from '@/components/language/LanguageSettingsButton.vue'
 import { useMainStore } from '@/stores/main'
 
 import profilePlaceholder from '@/assets/images/profile-placeholder.jpg'
 
 const { mdAndDown } = useDisplay()
 
-// Fetch the channel data
 const main = useMainStore()
-onMounted(async () => {
-  try {
-    await main.fetchChannel()
-  } catch {
-    main.setErrorMessage('An unexpected error occured.')
-  }
-})
 
 // Computed tabs array based on store data
 const tabs = computed(() => {
@@ -75,11 +68,14 @@ const hideTabs = computed(() => main.channel?.playlistCount === 1)
             md="4"
             class="d-flex align-center justify-center justify-md-end pt-0 pt-md-3"
           >
-            <about-dialog-button
-              :title="main.channel?.channelName || ''"
-              :description="main.channel?.channelDescription || ''"
-              :joined-date="main.channel?.joinedDate || ''"
-            />
+            <div class="d-flex flex-wrap justify-center justify-md-end align-center ga-2">
+              <language-settings-button />
+              <about-dialog-button
+                :title="main.channel?.channelName || ''"
+                :description="main.channel?.channelDescription || ''"
+                :joined-date="main.channel?.joinedDate || ''"
+              />
+            </div>
           </v-col>
         </v-row>
       </v-container>

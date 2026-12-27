@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Select audio and subtitle languages in the UI, filter videos and playlists accordingly and remember the selection per channel (#278)
+- Expose video audio and subtitle languages in the videoplayer, playlist and channel JSON files (#278)
 - Add `--datebefore` support and allow combining it with `--dateafter` to select videos in a date range (#478)
 - Also cache subtitles and chapters in S3 with TTL-based expiry (#432)
 - Implement dark mode (#424)
