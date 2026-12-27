@@ -112,7 +112,7 @@ def test_zim_playlists_file():
         "videosCount",
         "mainVideoSlug",
         "duration",
-        "videoLanguages",
+        "languageGroups",
     }
 
 

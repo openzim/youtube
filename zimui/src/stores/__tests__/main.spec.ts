@@ -37,7 +37,7 @@ describe('main store language settings', () => {
     store.initializeLanguageSettings()
     expect(store.languageSettings).toEqual({
       audio: ['en', 'fr'],
-      subtitles: ['fr']
+      subtitles: ['fr', NO_SUBTITLES]
     })
     expect(store.hasLanguageSettings).toBe(true)
     expect(store.selectedSubtitleCodes).toEqual(['fr'])
@@ -69,7 +69,7 @@ describe('main store language settings', () => {
     otherStore.initializeLanguageSettings()
     expect(otherStore.languageSettings).toEqual({
       audio: ['en', 'fr'],
-      subtitles: ['fr']
+      subtitles: ['fr', NO_SUBTITLES]
     })
   })
 
@@ -88,7 +88,7 @@ describe('main store language settings', () => {
     nextStore.initializeLanguageSettings()
     expect(nextStore.languageSettings).toEqual({
       audio: ['fr'],
-      subtitles: ['fr']
+      subtitles: ['fr', NO_SUBTITLES]
     })
   })
 })

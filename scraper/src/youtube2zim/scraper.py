@@ -63,12 +63,13 @@ from youtube2zim.schemas import (
     Config,
     HomePlaylists,
     Playlist,
+    PlaylistLanguageGroup,
     PlaylistPreview,
     Playlists,
+    PlaylistVideo,
     Subtitle,
     Subtitles,
     Video,
-    VideoLanguage,
     VideoPreview,
 )
 from youtube2zim.utils import (
@@ -1443,9 +1444,22 @@ class Youtube2Zim:
         def generate_playlist_preview_object(playlist) -> PlaylistPreview:
             videos = get_videos_list(playlist)
             playlist_duration = 0
+            language_groups: dict[
+                tuple[str | None, tuple[str, ...]], list[PlaylistVideo]
+            ] = {}
             for video in videos:
                 video_id = video["contentDetails"]["videoId"]
                 playlist_duration += videos_channels[video_id]["duration_seconds"]
+                key = (
+                    get_audio_language_code(video_id),
+                    tuple(subtitle.code for subtitle in get_subtitles(video_id)),
+                )
+                language_groups.setdefault(key, []).append(
+                    PlaylistVideo(
+                        slug=get_video_slug(video),
+                        duration=videos_channels[video_id]["duration"],
+                    )
+                )
             return PlaylistPreview(
                 slug=get_playlist_slug(playlist),
                 id=playlist.playlist_id,
@@ -1458,23 +1472,16 @@ class Youtube2Zim:
                 duration=isodate.duration_isoformat(
                     dt.timedelta(seconds=playlist_duration)
                 ),
-                video_languages=[
-                    VideoLanguage(
-                        slug=get_video_slug(video),
-                        duration=videos_channels[video["contentDetails"]["videoId"]][
-                            "duration"
-                        ],
-                        audio_language=get_audio_language_code(
-                            video["contentDetails"]["videoId"]
-                        ),
-                        subtitle_languages=[
-                            subtitle.code
-                            for subtitle in get_subtitles(
-                                video["contentDetails"]["videoId"]
-                            )
-                        ],
+                language_groups=[
+                    PlaylistLanguageGroup(
+                        audio_language=audio_language,
+                        subtitle_languages=list(subtitle_languages),
+                        videos=group_videos,
                     )
-                    for video in videos
+                    for (
+                        audio_language,
+                        subtitle_languages,
+                    ), group_videos in language_groups.items()
                 ],
             )
 

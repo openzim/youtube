@@ -1,5 +1,5 @@
 import type { Channel, Language } from '@/types/Channel'
-import type { PlaylistPreview, PlaylistPreviewVideo } from '@/types/Playlists'
+import type { PlaylistLanguageGroup, PlaylistPreview } from '@/types/Playlists'
 import type { VideoPreview } from '@/types/Videos'
 import type Subtitle from '@/types/Videos'
 import { sumDurations } from '@/utils/format-utils'
@@ -15,11 +15,6 @@ export interface LanguageSelection {
 type VideoLanguageFields = {
   audioLanguage?: Language | string | null
   subtitleList?: Subtitle[]
-}
-
-type CompactVideoLanguageFields = {
-  audioLanguage?: string | null
-  subtitleLanguages?: string[]
 }
 
 /**
@@ -67,20 +62,20 @@ export function findLanguage(
   return null
 }
 
-/** Default selection: all audio languages and the reader language for subtitles. */
+/**
+ * Default selection: all audio languages and the reader language for subtitles.
+ * "No subtitles" is always selected so videos without the reader language are
+ * shown too, without loading their subtitle tracks in the player.
+ */
 export function defaultLanguageSelection(channel: Channel | null): LanguageSelection {
   const audioLanguages = channel?.audioLanguages ?? []
   const subtitleLanguages = channel?.subtitleLanguages ?? []
   const audio = audioLanguages.map((language) => language.code)
-  if (!subtitleLanguages.length) {
-    return { audio, subtitles: [NO_SUBTITLES] }
-  }
   const matched = findLanguage(readerLanguages(), subtitleLanguages)
-  if (matched) {
-    return { audio, subtitles: [matched] }
+  return {
+    audio,
+    subtitles: matched ? [matched, NO_SUBTITLES] : [NO_SUBTITLES]
   }
-  // Do not hide videos when none of their subtitle languages is known
-  return { audio, subtitles: [...subtitleLanguages.map((language) => language.code), NO_SUBTITLES] }
 }
 
 /**
@@ -124,7 +119,9 @@ export function videoSubtitleCodes(video: VideoLanguageFields): string[] {
 /**
  * Whether a video has at least one of the selected (audio, subtitles)
  * combinations. A video with unknown audio language matches any audio
- * selection; "No subtitles" matches videos without any subtitle track.
+ * selection. "No subtitles" accepts videos without a matching subtitle track,
+ * so all videos are kept by default while only selected tracks reach the
+ * player.
  */
 export function matchesLanguageSelection(
   video: { audio: string | null; subtitles: string[] },
@@ -135,10 +132,8 @@ export function matchesLanguageSelection(
     return false
   }
   if (!selection.subtitles.length) return true
-  const wantsNoSubtitles = selection.subtitles.includes(NO_SUBTITLES)
-  const wantedSubtitles = selection.subtitles.filter((code) => code !== NO_SUBTITLES)
-  if (!video.subtitles.length) return wantsNoSubtitles
-  return video.subtitles.some((code) => wantedSubtitles.includes(code))
+  if (selection.subtitles.includes(NO_SUBTITLES)) return true
+  return video.subtitles.some((code) => selection.subtitles.includes(code))
 }
 
 export function videoMatchesLanguageSelection(
@@ -159,18 +154,14 @@ export function filterVideos(
   return videos.filter((video) => videoMatchesLanguageSelection(video, selection))
 }
 
-function playlistVideoMatches(
-  video: PlaylistPreviewVideo,
+function playlistGroupMatches(
+  group: PlaylistLanguageGroup,
   selection: LanguageSelection | null
 ): boolean {
-  const fields: CompactVideoLanguageFields = {
-    audioLanguage: video.audioLanguage ?? null,
-    subtitleLanguages: video.subtitleLanguages ?? []
-  }
   return matchesLanguageSelection(
     {
-      audio: fields.audioLanguage ?? null,
-      subtitles: fields.subtitleLanguages ?? []
+      audio: group.audioLanguage ?? null,
+      subtitles: group.subtitleLanguages ?? []
     },
     selection
   )
@@ -179,7 +170,7 @@ function playlistVideoMatches(
 /**
  * Filters playlist previews on the languages of their videos and updates the
  * count, main video and duration to the matching videos. Previews coming from
- * older ZIM files have no videoLanguages and are kept unchanged.
+ * older ZIM files have no languageGroups and are kept unchanged.
  */
 export function filterPlaylistPreviews(
   playlists: PlaylistPreview[],
@@ -187,9 +178,9 @@ export function filterPlaylistPreviews(
 ): PlaylistPreview[] {
   if (!selection) return playlists
   return playlists.flatMap((playlist) => {
-    if (!playlist.videoLanguages) return [playlist]
-    const matched = playlist.videoLanguages.filter((video) =>
-      playlistVideoMatches(video, selection)
+    if (!playlist.languageGroups) return [playlist]
+    const matched = playlist.languageGroups.flatMap((group) =>
+      playlistGroupMatches(group, selection) ? group.videos : []
     )
     if (!matched.length) return []
     return [

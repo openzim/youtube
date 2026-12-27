@@ -74,19 +74,19 @@ describe('language filter utilities', () => {
     expect(findLanguage(['ja'], available)).toBeNull()
   })
 
-  it('defaults to all audio languages and the reader language for subtitles', () => {
+  it('defaults to all audio languages and the reader language plus no subtitles', () => {
     mockReaderLanguages(['fr-FR'])
     expect(defaultLanguageSelection(channel)).toEqual({
       audio: ['en', 'fr'],
-      subtitles: ['fr']
+      subtitles: ['fr', NO_SUBTITLES]
     })
   })
 
-  it('defaults to all subtitles and the fake no-subtitles language when the reader language is missing', () => {
+  it('defaults to the fake no-subtitles language when the reader language is missing', () => {
     mockReaderLanguages(['ja'])
     expect(defaultLanguageSelection(channel)).toEqual({
       audio: ['en', 'fr'],
-      subtitles: ['en', 'fr', 'de', NO_SUBTITLES]
+      subtitles: [NO_SUBTITLES]
     })
   })
 
@@ -123,7 +123,7 @@ describe('language filter utilities', () => {
     expect(matchesLanguageSelection({ audio: null, subtitles: ['de'] }, selection)).toBe(true)
   })
 
-  it('matches videos without subtitles only when the fake no-subtitles language is selected', () => {
+  it('accepts any video when the fake no-subtitles language is selected', () => {
     expect(
       matchesLanguageSelection(
         { audio: 'en', subtitles: [] },
@@ -138,7 +138,17 @@ describe('language filter utilities', () => {
         { audio: 'en', subtitles: ['en'] },
         { audio: [], subtitles: [NO_SUBTITLES] }
       )
-    ).toBe(false)
+    ).toBe(true)
+  })
+
+  it('shows every video with the default selection', () => {
+    mockReaderLanguages(['fr-FR'])
+    const videos = [
+      video('with-fr', 'en', ['fr']),
+      video('with-de', 'en', ['de']),
+      video('without-subtitles', 'fr', [])
+    ]
+    expect(filterVideos(videos, defaultLanguageSelection(channel))).toEqual(videos)
   })
 
   it('does not filter anything while settings are not loaded', () => {
@@ -156,9 +166,17 @@ describe('language filter utilities', () => {
         videosCount: 2,
         mainVideoSlug: 'first',
         duration: 'PT30S',
-        videoLanguages: [
-          { slug: 'first', duration: 'PT10S', audioLanguage: 'fr', subtitleLanguages: ['de'] },
-          { slug: 'second', duration: 'PT20S', audioLanguage: 'en', subtitleLanguages: [] }
+        languageGroups: [
+          {
+            audioLanguage: 'fr',
+            subtitleLanguages: ['de'],
+            videos: [{ slug: 'first', duration: 'PT10S' }]
+          },
+          {
+            audioLanguage: 'en',
+            subtitleLanguages: [],
+            videos: [{ slug: 'second', duration: 'PT20S' }]
+          }
         ]
       },
       {
@@ -168,8 +186,12 @@ describe('language filter utilities', () => {
         videosCount: 1,
         mainVideoSlug: 'third',
         duration: 'PT10S',
-        videoLanguages: [
-          { slug: 'third', duration: 'PT10S', audioLanguage: 'fr', subtitleLanguages: ['fr'] }
+        languageGroups: [
+          {
+            audioLanguage: 'fr',
+            subtitleLanguages: ['fr'],
+            videos: [{ slug: 'third', duration: 'PT10S' }]
+          }
         ]
       },
       {

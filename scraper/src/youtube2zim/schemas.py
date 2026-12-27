@@ -75,17 +75,25 @@ class VideoPreview(CamelModel):
     subtitle_list: list[Subtitle] = Field(default_factory=list)
 
 
-class VideoLanguage(CamelModel):
-    """Languages of a video in a playlist preview.
-
-    Only codes are needed there since language names are in the channel
-    catalogs; duration allows filtering playlist cards on the client side.
-    """
+class PlaylistVideo(CamelModel):
+    """Reference to a video in a playlist language group."""
 
     slug: str
     duration: str
+
+
+class PlaylistLanguageGroup(CamelModel):
+    """Videos of a playlist sharing the same audio and subtitle languages.
+
+    Only codes are needed there since language names are in the channel
+    catalogs; durations allow filtering playlist cards on the client side.
+    Grouping keeps the playlist preview compact when many videos share the
+    same languages.
+    """
+
     audio_language: str | None = None
     subtitle_languages: list[str] = Field(default_factory=list)
+    videos: list[PlaylistVideo] = Field(default_factory=list)
 
 
 class Playlist(CamelModel):
@@ -113,7 +121,7 @@ class PlaylistPreview(CamelModel):
     videos_count: int
     main_video_slug: str
     duration: str
-    video_languages: list[VideoLanguage] = Field(default_factory=list)
+    language_groups: list[PlaylistLanguageGroup] = Field(default_factory=list)
 
 
 class Playlists(CamelModel):

@@ -4,11 +4,12 @@ from youtube2zim.schemas import (
     Channel,
     Config,
     Playlist,
+    PlaylistLanguageGroup,
     PlaylistPreview,
+    PlaylistVideo,
     Subtitle,
     Subtitles,
     Video,
-    VideoLanguage,
     VideoPreview,
 )
 
@@ -93,12 +94,11 @@ def test_language_fields_on_previews_and_channel():
         videos_count=1,
         main_video_slug="video-slug",
         duration="00:01:00",
-        video_languages=[
-            VideoLanguage(
-                slug="video-slug",
-                duration="00:01:00",
+        language_groups=[
+            PlaylistLanguageGroup(
                 audio_language="en",
                 subtitle_languages=["en", "fr"],
+                videos=[PlaylistVideo(slug="video-slug", duration="00:01:00")],
             )
         ],
     )
@@ -114,12 +114,11 @@ def test_language_fields_on_previews_and_channel():
         subtitle_languages=[Subtitle(code="fr", name="French - Français")],
     )
 
-    assert playlist_preview.model_dump(by_alias=True)["videoLanguages"] == [
+    assert playlist_preview.model_dump(by_alias=True)["languageGroups"] == [
         {
-            "slug": "video-slug",
-            "duration": "00:01:00",
             "audioLanguage": "en",
             "subtitleLanguages": ["en", "fr"],
+            "videos": [{"slug": "video-slug", "duration": "00:01:00"}],
         }
     ]
     channel_payload = channel.model_dump(by_alias=True)

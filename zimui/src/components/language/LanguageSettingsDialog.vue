@@ -113,7 +113,7 @@ const save = () => {
             v-model="draftSubtitles"
             :items="subtitleItems"
             label="Subtitle languages"
-            hint="At least one subtitle language must be selected."
+            hint="At least one subtitle language must be selected. No subtitles also keeps videos without the selected subtitle languages."
             persistent-hint
             multiple
             chips
