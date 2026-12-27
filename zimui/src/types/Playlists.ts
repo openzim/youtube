@@ -13,6 +13,17 @@ export interface Playlist {
   videosCount: number
   duration: string
 }
+export interface PlaylistPreviewVideo {
+  slug: string
+  duration: string
+}
+
+export interface PlaylistLanguageGroup {
+  audioLanguage?: string | null
+  subtitleLanguages?: string[]
+  videos: PlaylistPreviewVideo[]
+}
+
 export interface PlaylistPreview {
   slug: string
   id: string
@@ -20,6 +31,8 @@ export interface PlaylistPreview {
   thumbnailPath?: string
   videosCount: number
   mainVideoSlug: string
+  duration?: string
+  languageGroups?: PlaylistLanguageGroup[]
 }
 
 export interface Playlists {

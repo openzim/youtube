@@ -11,7 +11,8 @@ watch(
   () => main.channel,
   () => {
     if (main.channel) document.title = main.channel.title
-  }
+  },
+  { immediate: true }
 )
 </script>
 

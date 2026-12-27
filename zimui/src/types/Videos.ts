@@ -1,4 +1,4 @@
-import type { Author } from './Channel'
+import type { Author, Language } from './Channel'
 
 export interface Video {
   id: string
@@ -10,6 +10,7 @@ export interface Video {
   thumbnailPath?: string
   subtitlePath?: string
   subtitleList: Subtitle[]
+  audioLanguage?: Language | null
   chaptersPath?: string
   chapterList: Chapter[]
   duration: string
@@ -21,6 +22,8 @@ export interface VideoPreview {
   title: string
   thumbnailPath?: string
   duration: string
+  audioLanguage?: Language | null
+  subtitleList?: Subtitle[]
 }
 
 export default interface Subtitle {

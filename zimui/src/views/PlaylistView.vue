@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { ref, type Ref, onMounted, watch } from 'vue'
+import { computed, ref, type Ref, onMounted, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 import { useMainStore } from '@/stores/main'
 import { useRoute, useRouter } from 'vue-router'
 
 import type { Playlist } from '@/types/Playlists'
-import { formatDate, formatTimestamp } from '@/utils/format-utils'
+import { formatDate, formatTimestamp, sumDurations } from '@/utils/format-utils'
 
 import PlaylistPanelItem from '@/components/playlist/panel/PlaylistPanelItem.vue'
+import LanguageSettingsButton from '@/components/language/LanguageSettingsButton.vue'
 import thumbnailPlaceholder from '@/assets/images/thumbnail-placeholder.jpg'
 import { polyfillThumbnail } from '@/plugins/webp-hero'
 
@@ -35,19 +36,30 @@ const fetchPlaylistData = async function () {
   }
 }
 
+const filteredVideos = computed(() =>
+  playlist.value ? main.filterVideos(playlist.value.videos) : []
+)
+
+const filteredDuration = computed(() =>
+  formatTimestamp(sumDurations(filteredVideos.value.map((video) => video.duration)))
+)
+
 const onPlayAllClick = function () {
+  const firstVideo = filteredVideos.value[0]
+  if (!firstVideo) return
   main.setShuffle(false)
   router.push({
     name: 'watch-video',
-    params: { slug: playlist.value.videos[0]?.slug },
+    params: { slug: firstVideo.slug },
     query: { list: slug }
   })
 }
 
 const onShuffleClick = function () {
+  if (!filteredVideos.value.length) return
   main.setShuffle(true)
-  const randomIndex = Math.floor(Math.random() * playlist.value.videos.length)
-  const randomVideo = playlist.value.videos[randomIndex]
+  const randomIndex = Math.floor(Math.random() * filteredVideos.value.length)
+  const randomVideo = filteredVideos.value[randomIndex]
   router.push({
     name: 'watch-video',
     params: { slug: randomVideo?.slug },
@@ -104,12 +116,12 @@ watch(
             {{ playlist.author.channelTitle }}
           </p>
           <p class="playlist-info text-body-small mt-1 d-flex flex-column">
-            <span> <v-icon>mdi-video-outline</v-icon> {{ playlist.videosCount }} videos </span>
-            <span> Published on {{ formatDate(playlist.publicationDate) }} </span>
             <span>
-              <v-icon>mdi-clock-outline</v-icon> Total Duration:
-              {{ formatTimestamp(playlist.duration) }}
+              <v-icon>mdi-video-outline</v-icon> {{ filteredVideos.length }}
+              {{ filteredVideos.length === 1 ? 'video' : 'videos' }}
             </span>
+            <span> Published on {{ formatDate(playlist.publicationDate) }} </span>
+            <span> <v-icon>mdi-clock-outline</v-icon> Total Duration: {{ filteredDuration }} </span>
           </p>
           <div class="mt-6 d-flex align-center justify-center">
             <v-btn
@@ -117,6 +129,7 @@ watch(
               rounded="lg"
               prepend-icon="mdi-play"
               variant="flat"
+              :disabled="!filteredVideos.length"
               @click="onPlayAllClick"
             >
               Play All
@@ -126,12 +139,14 @@ watch(
               rounded="lg"
               prepend-icon="mdi-shuffle"
               variant="flat"
+              :disabled="!filteredVideos.length"
               @click="onShuffleClick"
             >
               Shuffle
             </v-btn>
           </div>
 
+          <language-settings-button class="mt-2" block />
           <v-btn
             class="mt-2 border-thin"
             rounded="lg"
@@ -152,10 +167,15 @@ watch(
         </v-card>
       </v-col>
       <v-col cols="12" md="7" lg="8" xl="6" xxl="4">
-        <v-container class="pa-0">
+        <v-container v-if="!filteredVideos.length" class="pa-0">
+          <v-alert type="info" variant="tonal">
+            No videos in this playlist match your language selection.
+          </v-alert>
+        </v-container>
+        <v-container v-else class="pa-0">
           <v-row density="compact">
             <v-col
-              v-for="(video, idx) in playlist.videos"
+              v-for="(video, idx) in filteredVideos"
               :key="video.id"
               cols="12"
               class="py-0 my-0"

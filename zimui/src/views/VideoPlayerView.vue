@@ -90,7 +90,13 @@ const chapterList = computed(() => {
 })
 
 const subtitles = computed(() => {
-  return video.value?.subtitleList.map((subtitle) => {
+  const selectedCodes = main.selectedSubtitleCodes
+  const subtitleList = video.value?.subtitleList ?? []
+  const visibleSubtitles =
+    selectedCodes === null
+      ? subtitleList
+      : subtitleList.filter((subtitle) => selectedCodes.includes(subtitle.code))
+  return visibleSubtitles.map((subtitle) => {
     return {
       kind: 'subtitles',
       src: `${video.value?.subtitlePath}/video.${subtitle.code}.vtt`,
@@ -122,33 +128,54 @@ const tracks = computed(() => {
 // Video.js 10 uses custom elements instead of a single options object. The
 // component keeps this prop shape so the public API of VideoPlayer.vue stays
 // unchanged; only the Video.js-specific options have been removed.
-const videoOptions = ref({
+const videoOptions = computed(() => ({
   autoplay: true,
   preload: 'auto',
   playbackRates: [0.25, 0.5, 1, 1.5, 2],
-  poster: videoPoster,
+  poster: videoPoster.value,
   sources: [
     {
-      src: videoURL,
-      type: videoFormat
+      src: videoURL.value,
+      type: videoFormat.value
     }
   ],
-  tracks: tracks
+  tracks: tracks.value
+}))
+
+// Videos of the playlist matching the selected languages. The current video is
+// kept even when it does not match, for links opened directly.
+const playlistVideos = computed(() => {
+  if (!playlist.value) return []
+  const matched = main.filterVideos(playlist.value.videos)
+  if (!matched.some((item) => item.slug === video_slug.value)) {
+    const current = playlist.value.videos.find((item) => item.slug === video_slug.value)
+    if (current) return [current, ...matched]
+  }
+  return matched
+})
+
+const visiblePlaylist = computed<Playlist | undefined>(() => {
+  if (!playlist.value) return undefined
+  return {
+    ...playlist.value,
+    videos: playlistVideos.value,
+    videosCount: playlistVideos.value.length
+  }
 })
 
 const currentVideoIndex = computed(() => {
-  return playlist.value.videos.findIndex((video) => video.slug === video_slug.value) || 0
+  return playlistVideos.value.findIndex((video) => video.slug === video_slug.value)
 })
 
 const onVideoEnded = () => {
-  if (!playlist.value) return
+  if (!playlistVideos.value.length) return
   if (main.loop === LoopOptions.loopVideo) return
   if (main.shuffle) {
     let randomIndex: number
     do {
-      randomIndex = Math.floor(Math.random() * playlist.value.videos.length)
-    } while (randomIndex === currentVideoIndex.value)
-    video_slug.value = playlist.value.videos[randomIndex]?.slug || ''
+      randomIndex = Math.floor(Math.random() * playlistVideos.value.length)
+    } while (playlistVideos.value.length > 1 && randomIndex === currentVideoIndex.value)
+    video_slug.value = playlistVideos.value[randomIndex]?.slug || ''
     router.push({
       name: 'watch-video',
       params: { slug: video_slug.value },
@@ -157,14 +184,13 @@ const onVideoEnded = () => {
   } else {
     // If the current video is the last video in the playlist and loop is disabled, do nothing
     if (
-      currentVideoIndex.value === playlist.value.videos.length - 1 &&
+      currentVideoIndex.value === playlistVideos.value.length - 1 &&
       main.loop === LoopOptions.off
     ) {
       return
     }
     video_slug.value =
-      playlist.value.videos[(currentVideoIndex.value + 1) % playlist.value.videos.length]?.slug ||
-      ''
+      playlistVideos.value[(currentVideoIndex.value + 1) % playlistVideos.value.length]?.slug || ''
     router.push({
       name: 'watch-video',
       params: { slug: video_slug.value },
@@ -174,10 +200,10 @@ const onVideoEnded = () => {
 }
 
 const goToNextVideo = () => {
-  if (!playlist.value) return
-  if (currentVideoIndex.value === playlist.value.videos.length - 1) return
+  if (!playlistVideos.value.length) return
+  if (currentVideoIndex.value === playlistVideos.value.length - 1) return
   video_slug.value =
-    playlist.value.videos[(currentVideoIndex.value + 1) % playlist.value.videos.length]?.slug || ''
+    playlistVideos.value[(currentVideoIndex.value + 1) % playlistVideos.value.length]?.slug || ''
   router.push({
     name: 'watch-video',
     params: { slug: video_slug.value },
@@ -186,10 +212,10 @@ const goToNextVideo = () => {
 }
 
 const goToPrevVideo = () => {
-  if (!playlist.value) return
-  if (currentVideoIndex.value === 0) return
+  if (!playlistVideos.value.length) return
+  if (currentVideoIndex.value <= 0) return
   video_slug.value =
-    playlist.value.videos[(currentVideoIndex.value - 1) % playlist.value.videos.length]?.slug || ''
+    playlistVideos.value[(currentVideoIndex.value - 1) % playlistVideos.value.length]?.slug || ''
   router.push({
     name: 'watch-video',
     params: { slug: video_slug.value },
@@ -244,16 +270,16 @@ watch(
     <!-- Video Details & Mobile Playlist Panel -->
     <div>
       <!-- Playlist panel for mobile devices -->
-      <div v-if="smAndDown && playlist" class="mt-5">
+      <div v-if="smAndDown && visiblePlaylist" class="mt-5">
         <playlist-panel-preview
           v-if="!showPlaylistPanel"
-          :playlist="playlist"
+          :playlist="visiblePlaylist"
           :current-video-index="currentVideoIndex"
           @click="() => (showPlaylistPanel = !showPlaylistPanel)"
         />
         <playlist-panel
           v-else
-          :playlist="playlist"
+          :playlist="visiblePlaylist"
           :video-slug="video_slug"
           :playlist-slug="playlist_slug"
           :current-video-index="currentVideoIndex"
@@ -280,11 +306,11 @@ watch(
 
     <!-- Desktop Playlist Panel -->
     <div
-      v-if="!smAndDown && playlist"
+      v-if="!smAndDown && visiblePlaylist"
       :class="['playlist-panel ml-5', main.theaterMode ? 'mt-5' : '']"
     >
       <playlist-panel
-        :playlist="playlist"
+        :playlist="visiblePlaylist"
         :video-slug="video_slug"
         :playlist-slug="playlist_slug"
         :current-video-index="currentVideoIndex"

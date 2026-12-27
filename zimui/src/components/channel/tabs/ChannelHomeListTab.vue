@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue'
+import { computed, ref, onMounted, watch } from 'vue'
 
 import { useMainStore } from '@/stores/main'
 
@@ -37,6 +37,16 @@ const fetchData = async function () {
 onMounted(() => {
   fetchData()
 })
+
+const visiblePlaylists = computed(() => {
+  if (!playlists.value) return []
+  if (!main.languageSettings) return playlists.value
+  return playlists.value.flatMap((playlist) => {
+    const videos = main.filterVideos(playlist.videos)
+    if (!videos.length) return []
+    return [{ ...playlist, videos, videosCount: videos.length }]
+  })
+})
 </script>
 
 <template>
@@ -44,6 +54,11 @@ onMounted(() => {
     <v-progress-circular class="d-inline" indeterminate></v-progress-circular>
   </div>
   <div v-else>
-    <video-list v-if="playlists" :playlists="playlists" />
+    <video-list v-if="visiblePlaylists.length" :playlists="visiblePlaylists" />
+    <v-container v-else>
+      <v-alert type="info" variant="tonal">
+        No videos match your language selection. Use the Languages button to change it.
+      </v-alert>
+    </v-container>
   </div>
 </template>

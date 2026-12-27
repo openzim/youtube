@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue'
+import { computed, ref, onMounted, watch } from 'vue'
 
 import { useMainStore } from '@/stores/main'
 import type { VideoPreview } from '@/types/Videos'
@@ -41,6 +41,8 @@ const fetchData = async function () {
 onMounted(() => {
   fetchData()
 })
+
+const filteredVideos = computed(() => main.filterVideos(videos.value))
 </script>
 
 <template>
@@ -50,10 +52,19 @@ onMounted(() => {
   <div v-else>
     <tab-info
       :title="playlist?.title || 'Main Playlist'"
-      :count="playlist?.videosCount || 0"
-      :count-text="playlist?.videos.length === 1 ? 'video' : 'videos'"
+      :count="filteredVideos.length"
+      :count-text="filteredVideos.length === 1 ? 'video' : 'videos'"
       icon="mdi-video-outline"
     />
-    <video-grid v-if="videos" :videos="videos" :playlist-slug="main.channel?.firstPlaylist" />
+    <video-grid
+      v-if="filteredVideos.length"
+      :videos="filteredVideos"
+      :playlist-slug="main.channel?.firstPlaylist"
+    />
+    <v-container v-else>
+      <v-alert type="info" variant="tonal">
+        No videos match your language selection. Use the Languages button to change it.
+      </v-alert>
+    </v-container>
   </div>
 </template>

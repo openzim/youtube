@@ -277,6 +277,9 @@ def get_videos_authors_info(videos_ids):
                         item["id"]: {
                             "channelId": item["snippet"]["channelId"],
                             "channelTitle": item["snippet"]["channelTitle"],
+                            "defaultAudioLanguage": item["snippet"].get(
+                                "defaultAudioLanguage"
+                            ),
                             "duration": duration_iso,
                             "duration_seconds": duration_seconds,
                         }

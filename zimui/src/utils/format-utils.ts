@@ -37,6 +37,14 @@ export const truncateText = (text: string, maxLength: number): string => {
   return text
 }
 
+export const sumDurations = (isoDurations: string[]): string => {
+  const totalMilliseconds = isoDurations.reduce(
+    (total, isoDuration) => total + dayjs.duration(isoDuration).asMilliseconds(),
+    0
+  )
+  return dayjs.duration(totalMilliseconds).toISOString()
+}
+
 export const timeToSeconds = (timestr: string) => {
   const parts = timestr.split(':').map(Number)
   const [h = 0, m = 0, s = 0] = parts

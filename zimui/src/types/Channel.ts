@@ -1,3 +1,8 @@
+export interface Language {
+  code: string
+  name: string
+}
+
 export interface Channel {
   id: string
   title: string
@@ -12,6 +17,8 @@ export interface Channel {
   userShortUploadsPlaylist?: string
   userLivesPlaylist?: string
   playlistCount: number
+  audioLanguages?: Language[]
+  subtitleLanguages?: Language[]
 }
 
 export interface Config {
